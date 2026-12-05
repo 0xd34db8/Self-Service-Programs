@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeleWindow Live Stream</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="input-shield" aria-hidden="true"></div>
+  <main id="viewport-stage">
+    <div id="player-scale-wrap">
+      <div id="yt-player"></div>
+      <video id="cache-player" muted playsinline preload="auto"></video>
+    </div>
+    <div id="video-curtain" aria-hidden="true"></div>
+  </main>
+
+  <div id="clouds-overlay" class="tint-day" aria-hidden="true">
+    <img class="cloud-layer cloud-top" src="assets/Top.jpg" alt="" />
+    <img class="cloud-layer cloud-middle" src="assets/Middle.jpg" alt="" />
+    <img class="cloud-layer cloud-bottom" src="assets/bottom.jpg" alt="" />
+  </div>
+
+  <aside id="ambient-toast" role="status" aria-live="polite" aria-hidden="true">
+    <p id="ambient-toast-text"></p>
+    <div id="ambient-toast-meta">
+      <span id="ambient-toast-provider" class="meta-chip"></span>
+      <span id="ambient-toast-time"></span>
+    </div>
+  </aside>
+
+  <section id="debug-hud" aria-hidden="true">
+    <div class="hud-row">
+      <span class="hud-label">STATE</span>
+      <span id="hud-state" class="hud-chip">INIT</span>
+    </div>
+    <div class="hud-row">
+      <span class="hud-label">LIVE LATENCY</span>
+      <span id="hud-latency" class="hud-value">--</span>
+    </div>
+    <div class="hud-row">
+      <span class="hud-label">RECOVERIES</span>
+      <span id="hud-recoveries" class="hud-value">0</span>
+    </div>
+    <div class="hud-row">
+      <span class="hud-label">CLOUD TINT</span>
+      <span id="hud-cloud-tint" class="hud-value">DAY</span>
+    </div>
+  </section>
+
+  <script src="watchdog.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "AppVersion": "1.0.0.0",
+  "Title": "TeleWindow Live Stream",
+  "Thumbnail": "assets/Middle.jpg",
+  "Preview": "assets/Middle.jpg",
+  "Desc": "Zero-drift live stream wallpaper with slow-network buffer fallback, time-of-day offline cloud cover, and ambient vision companion overlay.",
+  "Author": "TeleWindow",
+  "License": "MIT",
+  "Contact": "",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--audio",
+  "IsAbsolutePath": false
+}

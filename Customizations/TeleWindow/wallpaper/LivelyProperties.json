@@ -1,0 +1,69 @@
+{
+  "streamUrl": {
+    "type": "textbox",
+    "text": "YouTube Live URL or Video ID",
+    "value": "https://www.youtube.com/watch?v=u7kCTaCX_J4"
+  },
+  "streamTimezone": {
+    "type": "textbox",
+    "text": "Stream Local Timezone (IANA)",
+    "value": "Asia/Tokyo"
+  },
+  "maxDriftSec": {
+    "type": "slider",
+    "min": 5,
+    "max": 60,
+    "step": 1,
+    "value": 12,
+    "text": "Max Live Drift (Seconds)"
+  },
+  "slowBufferSec": {
+    "type": "slider",
+    "min": 10,
+    "max": 120,
+    "step": 5,
+    "value": 25,
+    "text": "Slow-Network Buffer Cushion (Seconds)"
+  },
+  "overscalePercent": {
+    "type": "slider",
+    "min": 100,
+    "max": 120,
+    "step": 1,
+    "value": 104,
+    "text": "Viewport Overscale (%)"
+  },
+  "muted": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Mute Stream Audio"
+  },
+  "volume": {
+    "type": "slider",
+    "min": 0,
+    "max": 100,
+    "step": 5,
+    "value": 20,
+    "text": "Audio Volume"
+  },
+  "showAmbientThoughts": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show Ambient Companion Overlay"
+  },
+  "showDebugHud": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Show Debug HUD"
+  },
+  "testCloudsOverlay": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Preview Offline Clouds Overlay"
+  },
+  "snapToLive": {
+    "type": "button",
+    "value": "Snap to Live Edge",
+    "text": "Playback Recovery"
+  }
+}

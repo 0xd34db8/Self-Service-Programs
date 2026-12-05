@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeleWindow Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #090b0f;
+      --surface-panel: #101319;
+      --surface-input: #151922;
+      --chip-fill: rgba(255, 255, 255, 0.04);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --border-focus: rgba(255, 255, 255, 0.32);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --text-error: #fca5a5;
+      --font-sans: "Manrope", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 3px;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 780px;
+      margin: 0 auto;
+      background-color: var(--surface-panel);
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-logo {
+      width: 24px;
+      height: 17px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .title-group {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .title-group h1 {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .title-group p {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background-color: var(--chip-fill);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 5px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: none;
+    }
+
+    button:hover {
+      border-color: var(--border-focus);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .provider-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      flex-shrink: 0;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      background-color: var(--chip-fill);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 500;
+    }
+
+    .chip strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Chat View */
+    .messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      max-width: 280px;
+    }
+
+    .msg {
+      max-width: 86%;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--chip-fill);
+      box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      background-color: var(--surface-input);
+    }
+
+    .msg-assistant,
+    .msg-ambient {
+      align-self: flex-start;
+    }
+
+    .msg-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-primary);
+      font-size: 13.5px;
+    }
+
+    .msg.is-error .msg-text {
+      color: var(--text-error);
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 11px 14px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--bg-canvas);
+      flex-shrink: 0;
+    }
+
+    .composer input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 11px;
+      background-color: var(--surface-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .composer input:focus {
+      border-color: var(--border-focus);
+    }
+
+    /* Full-Pane Settings View (replaces chat area cleanly, zero sandwiching) */
+    .settings-drawer {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      background-color: var(--bg-canvas);
+    }
+
+    .app-shell.is-settings .messages,
+    .app-shell.is-settings .composer {
+      display: none;
+    }
+
+    .app-shell.is-settings .settings-drawer {
+      display: flex;
+    }
+
+    .settings-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .settings-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .field input[type="text"],
+    .field input[type="password"] {
+      width: 100%;
+      padding: 7px 10px;
+      background-color: var(--surface-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .field input[type="text"]:focus,
+    .field input[type="password"]:focus {
+      border-color: var(--border-focus);
+    }
+
+    .settings-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .settings-toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .settings-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--surface-panel);
+      flex-shrink: 0;
+    }
+
+    .settings-status {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <img class="brand-logo" src="/logo.svg" alt="TW" />
+        <div class="title-group">
+          <h1>TeleWindow</h1>
+          <p id="location-label" title="Live window context">Loading window context...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="observe-btn" type="button">Observe</button>
+        <button id="settings-toggle-btn" type="button">Settings</button>
+      </div>
+    </header>
+
+    <div id="provider-strip" class="provider-strip" aria-live="polite"></div>
+
+    <section id="settings-drawer" class="settings-drawer" aria-label="Vision Settings">
+      <div class="settings-body">
+        <div class="settings-grid">
+          <div class="field">
+            <label for="cfg-chain">Fallback Chain</label>
+            <input id="cfg-chain" type="text" placeholder="gemini,groq,openrouter,ollama" />
+          </div>
+          <div class="field">
+            <label for="cfg-stream-url">Stream URL</label>
+            <input id="cfg-stream-url" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-gemini-key">Gemini API Key</label>
+            <input id="cfg-gemini-key" type="password" autocomplete="off" placeholder="Paste API key to enable" />
+          </div>
+          <div class="field">
+            <label for="cfg-gemini-model">Gemini Model</label>
+            <input id="cfg-gemini-model" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-groq-key">Groq API Key</label>
+            <input id="cfg-groq-key" type="password" autocomplete="off" placeholder="Paste API key to enable" />
+          </div>
+          <div class="field">
+            <label for="cfg-groq-model">Groq Model</label>
+            <input id="cfg-groq-model" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-openrouter-key">OpenRouter API Key</label>
+            <input id="cfg-openrouter-key" type="password" autocomplete="off" placeholder="Paste API key to enable" />
+          </div>
+          <div class="field">
+            <label for="cfg-openrouter-model">OpenRouter Model</label>
+            <input id="cfg-openrouter-model" type="text" />
+          </div>
+          <div class="field">
+            <label for="cfg-ollama-model">Local Ollama Model</label>
+            <input id="cfg-ollama-model" type="text" />
+          </div>
+        </div>
+        <div class="settings-toggles">
+          <label>
+            <input id="cfg-ollama-enabled" type="checkbox" />
+            Enable Local Ollama Fallback
+          </label>
+          <label>
+            <input id="cfg-ollama-ambient" type="checkbox" />
+            Allow Local Ollama for Ambient Checks
+          </label>
+        </div>
+      </div>
+      <div class="settings-footer">
+        <span id="settings-status" class="settings-status"></span>
+        <button id="save-settings-btn" type="button">Save Settings</button>
+      </div>
+    </section>
+
+    <main id="messages" class="messages">
+      <p id="empty-state" class="empty-state">Ask about what is visible outside the window right now.</p>
+    </main>
+
+    <form id="chat-form" class="composer">
+      <input id="chat-input" type="text" placeholder="Ask about the live scene..." autocomplete="off" autofocus />
+      <button id="send-btn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const dom = {
+        appShell: document.getElementById('app-shell'),
+        locationLabel: document.getElementById('location-label'),
+        providerStrip: document.getElementById('provider-strip'),
+        observeBtn: document.getElementById('observe-btn'),
+        settingsToggleBtn: document.getElementById('settings-toggle-btn'),
+        saveSettingsBtn: document.getElementById('save-settings-btn'),
+        settingsStatus: document.getElementById('settings-status'),
+        messages: document.getElementById('messages'),
+        emptyState: document.getElementById('empty-state'),
+        chatForm: document.getElementById('chat-form'),
+        chatInput: document.getElementById('chat-input'),
+        sendBtn: document.getElementById('send-btn'),
+        cfgChain: document.getElementById('cfg-chain'),
+        cfgGeminiKey: document.getElementById('cfg-gemini-key'),
+        cfgGeminiModel: document.getElementById('cfg-gemini-model'),
+        cfgGroqKey: document.getElementById('cfg-groq-key'),
+        cfgGroqModel: document.getElementById('cfg-groq-model'),
+        cfgOpenrouterKey: document.getElementById('cfg-openrouter-key'),
+        cfgOpenrouterModel: document.getElementById('cfg-openrouter-model'),
+        cfgOllamaModel: document.getElementById('cfg-ollama-model'),
+        cfgStreamUrl: document.getElementById('cfg-stream-url'),
+        cfgOllamaEnabled: document.getElementById('cfg-ollama-enabled'),
+        cfgOllamaAmbient: document.getElementById('cfg-ollama-ambient'),
+      };
+
+      let socket = null;
+      let pending = false;
+
+      function formatTime(iso) {
+        if (!iso) return '';
+        const dt = new Date(iso);
+        if (Number.isNaN(dt.getTime())) return '';
+        return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function shortStatus(status) {
+        if (status === 'unconfigured') return 'OFF';
+        if (status === 'cooldown') return 'WAIT';
+        return 'READY';
+      }
+
+      function setSettingsOpen(open) {
+        dom.appShell.classList.toggle('is-settings', open);
+        dom.settingsToggleBtn.textContent = open ? 'Back' : 'Settings';
+        if (open) {
+          dom.settingsStatus.textContent = '';
+          loadSettings();
+        } else {
+          dom.chatInput.focus();
+        }
+      }
+
+      function renderHealth(health) {
+        if (!health) return;
+        if (health.location?.name) {
+          const text = health.location.name;
+          dom.locationLabel.textContent = text;
+          dom.locationLabel.title = `${text} (${health.location.timezone || ''})`;
+        }
+
+        const providers = health.providers || {};
+        const chain = health.fallback_chain || Object.keys(providers);
+        dom.providerStrip.innerHTML = '';
+
+        for (const name of chain) {
+          const info = providers[name];
+          if (!info) continue;
+          const chip = document.createElement('span');
+          chip.className = 'chip';
+          if (info.last_error) chip.title = info.last_error;
+          const title = document.createElement('strong');
+          title.textContent = name;
+          const status = document.createElement('span');
+          status.textContent = shortStatus(info.status);
+          chip.appendChild(title);
+          chip.appendChild(status);
+          dom.providerStrip.appendChild(chip);
+        }
+      }
+
+      function appendMessage({ role, content, provider = '', timestamp = '', is_error = false }) {
+        if (dom.emptyState) {
+          dom.emptyState.style.display = 'none';
+        }
+
+        const item = document.createElement('article');
+        const roleClass = role === 'user' ? 'msg-user' : role === 'ambient' ? 'msg-ambient' : 'msg-assistant';
+        item.className = `msg ${roleClass}${is_error ? ' is-error' : ''}`;
+
+        const textEl = document.createElement('p');
+        textEl.className = 'msg-text';
+        textEl.textContent = content;
+        item.appendChild(textEl);
+
+        if (role !== 'user' || timestamp) {
+          const meta = document.createElement('div');
+          meta.className = 'msg-meta';
+          if (provider) {
+            const badge = document.createElement('span');
+            badge.className = 'chip';
+            badge.textContent = provider;
+            meta.appendChild(badge);
+          }
+          if (role === 'ambient') {
+            const tag = document.createElement('span');
+            tag.textContent = 'AMBIENT';
+            meta.appendChild(tag);
+          }
+          const timeText = formatTime(timestamp);
+          if (timeText) {
+            const timeEl = document.createElement('span');
+            timeEl.textContent = timeText;
+            meta.appendChild(timeEl);
+          }
+          item.appendChild(meta);
+        }
+
+        dom.messages.appendChild(item);
+        dom.messages.scrollTop = dom.messages.scrollHeight;
+      }
+
+      function setPending(isBusy) {
+        pending = isBusy;
+        dom.sendBtn.disabled = isBusy;
+      }
+
+      function setKeyPlaceholder(inputEl, hasKey, preview) {
+        inputEl.value = '';
+        inputEl.placeholder = hasKey
+          ? `Configured (${preview}) - blank to keep`
+          : 'Paste API key to enable';
+      }
+
+      async function loadSettings() {
+        try {
+          const resp = await fetch('/api/settings');
+          if (!resp.ok) return;
+          const cfg = await resp.json();
+          dom.cfgChain.value = cfg.llm_fallback_chain || '';
+          setKeyPlaceholder(dom.cfgGeminiKey, cfg.has_gemini_key, cfg.gemini_key_preview);
+          dom.cfgGeminiModel.value = cfg.gemini_model || '';
+          setKeyPlaceholder(dom.cfgGroqKey, cfg.has_groq_key, cfg.groq_key_preview);
+          dom.cfgGroqModel.value = cfg.groq_model || '';
+          setKeyPlaceholder(dom.cfgOpenrouterKey, cfg.has_openrouter_key, cfg.openrouter_key_preview);
+          dom.cfgOpenrouterModel.value = cfg.openrouter_model || '';
+          dom.cfgOllamaModel.value = cfg.ollama_model || '';
+          dom.cfgStreamUrl.value = cfg.default_stream_url || '';
+          dom.cfgOllamaEnabled.checked = Boolean(cfg.ollama_enabled);
+          dom.cfgOllamaAmbient.checked = Boolean(cfg.ollama_allow_ambient);
+        } catch {
+          // Ignore transient settings read failure
+        }
+      }
+
+      async function saveSettings() {
+        dom.settingsStatus.textContent = 'Saving...';
+        try {
+          const body = {
+            llm_fallback_chain: dom.cfgChain.value,
+            gemini_model: dom.cfgGeminiModel.value.trim(),
+            groq_model: dom.cfgGroqModel.value.trim(),
+            openrouter_model: dom.cfgOpenrouterModel.value.trim(),
+            ollama_model: dom.cfgOllamaModel.value.trim(),
+            default_stream_url: dom.cfgStreamUrl.value.trim(),
+            ollama_enabled: dom.cfgOllamaEnabled.checked,
+            ollama_allow_ambient: dom.cfgOllamaAmbient.checked,
+          };
+          if (dom.cfgGeminiKey.value.trim()) body.gemini_api_key = dom.cfgGeminiKey.value.trim();
+          if (dom.cfgGroqKey.value.trim()) body.groq_api_key = dom.cfgGroqKey.value.trim();
+          if (dom.cfgOpenrouterKey.value.trim()) body.openrouter_api_key = dom.cfgOpenrouterKey.value.trim();
+
+          const resp = await fetch('/api/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          if (!resp.ok) {
+            dom.settingsStatus.textContent = 'Save failed';
+            return;
+          }
+          const data = await resp.json();
+          renderHealth(data.health);
+          if (data.settings) {
+            setKeyPlaceholder(dom.cfgGeminiKey, data.settings.has_gemini_key, data.settings.gemini_key_preview);
+            setKeyPlaceholder(dom.cfgGroqKey, data.settings.has_groq_key, data.settings.groq_key_preview);
+            setKeyPlaceholder(dom.cfgOpenrouterKey, data.settings.has_openrouter_key, data.settings.openrouter_key_preview);
+          }
+          dom.settingsStatus.textContent = 'Saved';
+          setSettingsOpen(false);
+        } catch {
+          dom.settingsStatus.textContent = 'Save failed';
+        }
+      }
+
+      async function refreshHealth() {
+        try {
+          const resp = await fetch('/api/health');
+          if (resp.ok) {
+            renderHealth(await resp.json());
+          }
+        } catch {
+          // Ignore transient fetch errors
+        }
+      }
+
+      async function sendViaHttp(message) {
+        try {
+          const resp = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            appendMessage({
+              role: 'assistant',
+              content: data.detail || 'Request failed',
+              provider: 'daemon',
+              is_error: true,
+            });
+          } else {
+            appendMessage({
+              role: 'assistant',
+              content: data.content,
+              provider: data.provider,
+              timestamp: data.timestamp,
+              is_error: data.is_error,
+            });
+          }
+        } catch {
+          appendMessage({
+            role: 'assistant',
+            content: 'Unable to reach companion daemon.',
+            provider: 'daemon',
+            is_error: true,
+          });
+        } finally {
+          setPending(false);
+          refreshHealth();
+        }
+      }
+
+      function connectWebSocket() {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${proto}//${window.location.host}/ws/chat`);
+        socket = ws;
+
+        ws.onmessage = (event) => {
+          let payload;
+          try {
+            payload = JSON.parse(event.data);
+          } catch {
+            return;
+          }
+
+          if (payload.type === 'init') {
+            renderHealth(payload.health);
+            dom.messages.innerHTML = '';
+            const history = payload.history || [];
+            if (history.length === 0) {
+              dom.messages.appendChild(dom.emptyState);
+              dom.emptyState.style.display = 'block';
+            } else {
+              for (const item of history) {
+                appendMessage(item);
+              }
+            }
+            return;
+          }
+
+          if (payload.type === 'assistant_reply') {
+            setPending(false);
+            appendMessage({
+              role: 'assistant',
+              content: payload.content,
+              provider: payload.provider,
+              timestamp: payload.timestamp,
+              is_error: payload.is_error,
+            });
+            refreshHealth();
+            return;
+          }
+
+          if (payload.type === 'ambient_thought') {
+            appendMessage({
+              role: 'ambient',
+              content: payload.content,
+              provider: payload.provider,
+              timestamp: payload.timestamp,
+            });
+          }
+        };
+
+        ws.onclose = () => {
+          socket = null;
+          setTimeout(connectWebSocket, 5000);
+        };
+      }
+
+      dom.chatForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (pending) return;
+        const message = dom.chatInput.value.trim();
+        if (!message) return;
+
+        dom.chatInput.value = '';
+        appendMessage({
+          role: 'user',
+          content: message,
+          timestamp: new Date().toISOString(),
+        });
+        setPending(true);
+
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: 'user_msg', content: message }));
+        } else {
+          sendViaHttp(message);
+        }
+      });
+
+      dom.settingsToggleBtn.addEventListener('click', () => {
+        setSettingsOpen(!dom.appShell.classList.contains('is-settings'));
+      });
+
+      dom.saveSettingsBtn.addEventListener('click', saveSettings);
+
+      dom.observeBtn.addEventListener('click', async () => {
+        dom.observeBtn.disabled = true;
+        try {
+          await fetch('/api/observe/now', { method: 'POST' });
+          refreshHealth();
+        } finally {
+          dom.observeBtn.disabled = false;
+        }
+      });
+
+      window.focusChatInput = () => {
+        dom.chatInput?.focus();
+      };
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          if (dom.appShell.classList.contains('is-settings')) {
+            setSettingsOpen(false);
+          } else {
+            window.pywebview?.api?.hide_window?.();
+          }
+        }
+      });
+
+      refreshHealth();
+      connectWebSocket();
+      dom.chatInput.focus();
+    })();
+  </script>
+</body>
+</html>

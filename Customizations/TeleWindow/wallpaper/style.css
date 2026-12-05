@@ -1,0 +1,276 @@
+:root {
+  --bg-canvas: #050608;
+  --surface-flat: rgba(10, 12, 16, 0.82);
+  --chip-fill: rgba(255, 255, 255, 0.04);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", monospace;
+  --overscale-factor: 1.04;
+  --cloud-tint-filter: brightness(0.95);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#input-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.001);
+  pointer-events: auto;
+  user-select: none;
+}
+
+#viewport-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+}
+
+#player-scale-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(var(--overscale-factor));
+  transform-origin: center center;
+  pointer-events: none !important;
+}
+
+#yt-player,
+#player-scale-wrap iframe {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none !important;
+}
+
+#cache-player {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none !important;
+  transition: opacity 0.45s ease;
+}
+
+#cache-player.is-active {
+  opacity: 1;
+}
+
+#video-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background-color: var(--bg-canvas);
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+#video-curtain.is-hidden {
+  opacity: 0;
+}
+
+/* Foreground clouds overlay: screen blend removes the black JPG backdrop */
+#clouds-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+#clouds-overlay.tint-day {
+  --cloud-tint-filter: brightness(0.95);
+}
+
+#clouds-overlay.tint-dusk-dawn {
+  --cloud-tint-filter: brightness(0.6) sepia(0.25);
+}
+
+#clouds-overlay.tint-night {
+  --cloud-tint-filter: brightness(0.22) saturate(0.8);
+}
+
+.cloud-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  filter: var(--cloud-tint-filter);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.cloud-top {
+  opacity: 0;
+  transform: translate3d(-105%, 0, 0);
+  transition:
+    transform 2.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.6s ease,
+    filter 1.2s ease;
+}
+
+.cloud-bottom {
+  opacity: 0;
+  transform: translate3d(105%, 0, 0);
+  transition:
+    transform 2.6s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.6s ease,
+    filter 1.2s ease;
+}
+
+.cloud-middle {
+  opacity: 0;
+  transform: scale(1.02);
+  transition:
+    opacity 2.8s ease-in-out,
+    transform 3.2s ease-out,
+    filter 1.2s ease;
+}
+
+#clouds-overlay.is-active .cloud-top,
+#clouds-overlay.is-active .cloud-bottom {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+#clouds-overlay.is-active .cloud-middle {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Ambient companion toast (populated by overlay.js when daemon is active) */
+#ambient-toast {
+  position: fixed;
+  left: 28px;
+  bottom: 28px;
+  z-index: 40;
+  max-width: 440px;
+  padding: 14px 18px;
+  background-color: var(--surface-flat);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  box-shadow: none;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+#ambient-toast.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+#ambient-toast-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+#ambient-toast-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.meta-chip,
+.hud-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  background-color: var(--chip-fill);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+}
+
+.meta-chip:empty {
+  display: none;
+}
+
+/* Debug HUD */
+#debug-hud {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 50;
+  min-width: 240px;
+  padding: 12px 14px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  background-color: var(--surface-flat);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+#debug-hud.is-visible {
+  display: flex;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hud-label {
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+.hud-value {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-align: right;
+}
